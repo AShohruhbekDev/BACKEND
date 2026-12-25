@@ -1,4 +1,6 @@
+import hashlib
 import os
+import secrets
 from pathlib import Path
 
 import dj_database_url
@@ -8,11 +10,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Render serverida RENDER o'zgaruvchisi avtomatik qo'yiladi
 ON_RENDER = "RENDER" in os.environ
 
+# Kalit o'zgaruvchisi berilmasa, o'zi yaratiladi (kodda ochiq yozilmaydi)
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or os.environ.get("SECRET_KEY")
 if not SECRET_KEY:
-    if ON_RENDER:
-        raise RuntimeError("Renderda DJANGO_SECRET_KEY o'zgaruvchisini qo'shing")
-    SECRET_KEY = "lokal-ishlab-chiqish-uchun-uzun-kalit-ozgartiring-123456789"
+    database_url = os.environ.get("DATABASE_URL")
+    if database_url:
+        SECRET_KEY = hashlib.sha256(database_url.encode()).hexdigest()
+    else:
+        SECRET_KEY = secrets.token_urlsafe(50)
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "False" if ON_RENDER else "True") == "True"
 
