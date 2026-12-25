@@ -13,7 +13,7 @@ ON_RENDER = "RENDER" in os.environ
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "False" if ON_RENDER else "True") == "True"
 
-ALLOWED_HOSTS = [*]
+ALLOWED_HOSTS = ["*"]
 ALLOWED_HOSTS.append(".onrender.com")
 
 INSTALLED_APPS = [
