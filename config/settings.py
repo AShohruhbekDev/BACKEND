@@ -5,16 +5,23 @@ import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "lokal-ishlab-chiqish-uchun-uzun-kalit-ozgartiring-123456789",
-)
-DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
+# Render serverida RENDER o'zgaruvchisi avtomatik qo'yiladi
+ON_RENDER = "RENDER" in os.environ
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or os.environ.get("SECRET_KEY")
+if not SECRET_KEY:
+    if ON_RENDER:
+        raise RuntimeError("Renderda DJANGO_SECRET_KEY o'zgaruvchisini qo'shing")
+    SECRET_KEY = "lokal-ishlab-chiqish-uchun-uzun-kalit-ozgartiring-123456789"
+
+DEBUG = os.environ.get("DJANGO_DEBUG", "False" if ON_RENDER else "True") == "True"
+
 ALLOWED_HOSTS = [
-    "localhost",
-    "127.0.0.1",
-    ".onrender.com",
+    host.strip()
+    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    if host.strip()
 ]
+ALLOWED_HOSTS.append(".onrender.com")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -106,14 +113,15 @@ REST_FRAMEWORK = {
     ],
 }
 
+# Frontend manzillari. Renderda CORS_ORIGINS ga frontend manzilini yozing
+LOCAL_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000"
 CORS_ALLOWED_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get(
-        "CORS_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000",
-    ).split(",")
+    origin.strip().rstrip("/")
+    for origin in (LOCAL_ORIGINS + "," + os.environ.get("CORS_ORIGINS", "")).split(",")
     if origin.strip()
 ]
+# Vite boshqa portda (5174, 5175...) ochilsa ham ishlashi uchun
+CORS_ALLOWED_ORIGIN_REGEXES = [r"^http://(localhost|127\.0\.0\.1):\d+$"] if DEBUG else []
 
 CSRF_TRUSTED_ORIGINS = [o for o in CORS_ALLOWED_ORIGINS if o.startswith("https")]
 

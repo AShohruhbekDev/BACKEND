@@ -1,12 +1,21 @@
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.response import Response
 
 from .models import Field, Ranking, University
 from .serializers import FieldSerializer, RankingSerializer, UniversityFullSerializer
 
 
+class IsAdminOrReadOnly(BasePermission):
+    """Hamma o'qiy oladi, faqat admin qo'shadi, o'zgartiradi va o'chiradi."""
+
+    def has_permission(self, request, view):
+        return request.method in SAFE_METHODS or bool(request.user and request.user.is_staff)
+
+
 class UniversityViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminOrReadOnly]
     serializer_class = UniversityFullSerializer
     lookup_field = "slug"
 
@@ -39,12 +48,14 @@ class UniversityViewSet(viewsets.ModelViewSet):
 
 
 class FieldViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminOrReadOnly]
     queryset = Field.objects.all()
     serializer_class = FieldSerializer
     lookup_field = "slug"
 
 
 class RankingViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdminOrReadOnly]
     serializer_class = RankingSerializer
 
     def get_queryset(self):
