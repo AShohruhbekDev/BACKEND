@@ -1,0 +1,10 @@
+asgiref
+Django
+djangorestframework
+django-cors-headers
+pillow
+whitenoise
+gunicorn
+dj-database-url
+psycopg2-binary
+sqlparse
